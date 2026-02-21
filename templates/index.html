@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Mailer | Toplu Email Gönderimi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <div class="background-animation">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fa-solid fa-paper-plane fa-bounce" style="--fa-animation-duration: 3s;"></i>
+                <h1>Nexus<span>Mailer</span></h1>
+            </div>
+            <p>Güvenli ve Spam Korumalı Toplu Email Gönderim Sistemi</p>
+            <button type="button" id="openHistoryBtn" class="btn-secondary" style="margin-top: 1.5rem;">
+                <i class="fa-solid fa-clock-rotate-left"></i> Gönderim Geçmişi
+            </button>
+            <button type="button" id="openInboxBtn" class="btn-secondary"
+                style="margin-top: 1.5rem; margin-left: 0.5rem;">
+                <i class="fa-solid fa-inbox"></i> Gelen Kutusu
+            </button>
+        </header>
+
+        <main class="glass-panel">
+            <form id="mailerForm">
+                <div class="form-grid">
+                    <!-- SMTP Settings -->
+                    <div class="form-section">
+                        <h2><i class="fa-solid fa-server"></i> SMTP Ayarları</h2>
+                        <div class="input-group">
+                            <label>SMTP Sunucu</label>
+                            <input type="text" id="smtp_host" placeholder="smtp.gmail.com" required>
+                        </div>
+                        <div class="input-row">
+                            <div class="input-group">
+                                <label>Port</label>
+                                <input type="number" id="smtp_port" placeholder="587" required>
+                            </div>
+                            <div class="input-group" title="Spama düşmemek için bekleme süresi">
+                                <label>Gecikme (sn)</label>
+                                <input type="number" id="delay" value="2" required min="1" step="0.5">
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label>Email / Kullanıcı Adı</label>
+                            <input type="email" id="smtp_user" placeholder="ornek@gmail.com" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Şifre / Uygulama Şifresi</label>
+                            <div style="display: flex; gap: 0.5rem; align-items: stretch;">
+                                <input type="password" id="smtp_pass" placeholder="••••••••" required style="flex: 1;">
+                                <button type="button" id="testSmtpBtn" class="btn-secondary"
+                                    style="padding: 0 1rem; border-radius: 12px; white-space: nowrap;">
+                                    <i class="fa-solid fa-plug"></i> Test Et
+                                </button>
+                            </div>
+                            <small class="help-text">Google hesabınız için <a
+                                    href="https://myaccount.google.com/apppasswords" target="_blank"
+                                    style="color: var(--accent-1); text-decoration: none; font-weight: 500;">buradan
+                                    Uygulama Şifresi</a> oluşturup yapıştırmanız gerekmektedir (Normal şifre kabul
+                                edilmez).</small>
+                        </div>
+                    </div>
+
+                    <!-- Email Content -->
+                    <div class="form-section">
+                        <h2><i class="fa-regular fa-envelope"></i> Email İçeriği</h2>
+                        <div class="input-group">
+                            <label>Alıcılar (Her satıra bir email)</label>
+                            <textarea id="emails" rows="4" placeholder="ahmet@hotmail.com&#10;mehmet@gmail.com"
+                                required></textarea>
+                            <span class="badge" id="emailCount">0 Alıcı</span>
+                        </div>
+                        <div class="input-group">
+                            <label>Konu Başlığı</label>
+                            <input type="text" id="subject" placeholder="Örn: Kampanya Bildirimi" required>
+                        </div>
+                        <div class="input-group">
+                            <div class="flex-between">
+                                <label>Mesaj İçeriği</label>
+                                <label class="checkbox-container">
+                                    HTML Formatı
+                                    <input type="checkbox" id="is_html">
+                                    <span class="checkmark"></span>
+                                </label>
+                            </div>
+                            <textarea id="body" rows="6" placeholder="Mesajınızı buraya yazın..." required></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-area">
+                    <button type="submit" id="submitBtn" class="btn-primary">
+                        <span>Gönderimi Başlat</span>
+                        <i class="fa-solid fa-rocket"></i>
+                    </button>
+                </div>
+
+                <div id="statusAlert" class="alert hidden"></div>
+            </form>
+        </main>
+    </div>
+
+    <!-- History Modal -->
+    <div id="historyModal" class="modal hidden">
+        <div class="modal-content glass-panel">
+            <span class="close-modal" id="closeHistoryBtn">&times;</span>
+            <h2><i class="fa-solid fa-list-ul"></i> Gönderim Geçmişi Katmanları</h2>
+            <div class="table-container">
+                <table id="historyTable">
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Email Adresi</th>
+                            <th>Konu</th>
+                            <th>Tarih</th>
+                            <th>Durum</th>
+                            <th>Hata Nedeni</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyBody">
+                        <tr>
+                            <td colspan="6" style="text-align: center;">Yükleniyor...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <button type="button" id="refreshHistoryBtn" class="btn-secondary"
+                style="align-self: flex-end; margin-top: 1rem;">
+                <i class="fa-solid fa-rotate-right"></i> Tabloyu Yenile
+            </button>
+        </div>
+    </div>
+
+    <!-- Inbox Modal -->
+    <div id="inboxModal" class="modal hidden">
+        <div class="modal-content glass-panel">
+            <span class="close-modal" id="closeInboxBtn">&times;</span>
+            <h2><i class="fa-solid fa-inbox"></i> Gelen Kutusu (Son 20)</h2>
+            <div id="inboxList"
+                style="flex: 1; overflow-y: auto; margin: 1rem 0; display: flex; flex-direction: column; gap: 0.5rem; background: rgba(0,0,0,0.3); border-radius: 12px; padding: 1rem; border: 1px solid var(--panel-border);">
+                <div style="text-align: center; color: var(--text-secondary);">Yükleniyor...</div>
+            </div>
+            <button type="button" id="refreshInboxBtn" class="btn-secondary"
+                style="align-self: flex-end; margin-top: 1rem;">
+                <i class="fa-solid fa-rotate-right"></i> Yenile
+            </button>
+        </div>
+    </div>
+
+    <!-- Email Reader Modal -->
+    <div id="readerModal" class="modal hidden" style="z-index: 1001;">
+        <div class="modal-content glass-panel" style="max-width: 800px;">
+            <span class="close-modal" id="closeReaderBtn">&times;</span>
+            <h2 id="readerSubject"><i class="fa-regular fa-envelope-open"></i> Yükleniyor...</h2>
+            <div style="margin-bottom: 1rem; color: var(--text-secondary); font-size: 0.9rem;" id="readerMeta"></div>
+            <div id="readerBody"
+                style="flex:1; background: rgba(0,0,0,0.4); padding: 1.5rem; border-radius: 12px; overflow-y: auto; border: 1px solid var(--panel-border); font-family: sans-serif; color: #fff;">
+                İçerik yükleniyor...
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+
+</html>
